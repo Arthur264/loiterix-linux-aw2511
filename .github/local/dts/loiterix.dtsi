@@ -47,7 +47,21 @@
 	};
 };
 
-/* UART3 on PJ22/PJ23 (header pins 5/3); conflicts with twi7 on same pins. */
+/*
+ * Header UARTs (match Radxa sun60iw2p1-uart{2,3}.dtbo):
+ *   UART2 TX/RX = PB0/PB1  → pins 7/11
+ *   UART3 TX/RX = PJ22/PJ23 → pins 5/3 (conflicts with twi7 on same pins)
+ * Stock board.dts leaves both disabled, muxes uart2 as 4-wire (PB0–PB3),
+ * and points uart3 at invalid PI1/PI12 (PI1 has no uart3 function).
+ */
+&uart2_pins_active {
+	pins = "PB0", "PB1";
+};
+
+&uart2_pins_sleep {
+	pins = "PB0", "PB1";
+};
+
 &uart3_pins_active {
 	pins = "PJ22", "PJ23";
 };
@@ -99,12 +113,17 @@
 };
 
 &uart2 {
+	/* 2-wire TX/RX only (stock SoC dtsi defaults uart2_type = 4) */
+	uart2_type = <2>;
 	clocks = <&ccu CLK_UART2>, <&ccu CLK_APB_UART>, <&ccu CLK_PLL_PERI0_600M>;
 	clock-frequency = <40000000>;
 	status = "okay";
 };
 
 &uart3 {
+	uart3_type = <2>;
+	clocks = <&ccu CLK_UART3>, <&ccu CLK_APB_UART>, <&ccu CLK_PLL_PERI0_600M>;
+	clock-frequency = <40000000>;
 	status = "okay";
 };
 
