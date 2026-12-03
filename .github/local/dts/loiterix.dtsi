@@ -3,6 +3,10 @@
  * Loiterix Cubie A7Z DT overrides.
  * Included at the end of the stock Radxa board.dts (see Makefile.local).
  * Keep device-a733 board.dts aligned with radxa/allwinner-device.
+ *
+ * Owns header UART2/UART3 + I2S0 mic pinmux in the base DTB. Do not enable
+ * Radxa sun60iw2p1-uart2/uart3/i2s0-2ch.dtbo from ansible/extlinux — uart3.dtbo
+ * remuxes to PJ22/PJ23 and fights PD16/PD17 below.
  */
 
 / {
