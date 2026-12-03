@@ -48,11 +48,12 @@
 };
 
 /*
- * Header UARTs (match Radxa sun60iw2p1-uart{2,3}.dtbo):
- *   UART2 TX/RX = PB0/PB1  → pins 7/11
- *   UART3 TX/RX = PJ22/PJ23 → pins 5/3 (conflicts with twi7 on same pins)
+ * Header UARTs:
+ *   UART2 TX/RX = PB0/PB1   → pins 7/11
+ *   UART3 TX/RX = PD16/PD17 → pins 28/27 (conflicts with twi2 on same pins)
  * Stock board.dts leaves both disabled, muxes uart2 as 4-wire (PB0–PB3),
  * and points uart3 at invalid PI1/PI12 (PI1 has no uart3 function).
+ * Radxa uart3.dtbo uses PJ22/PJ23 (pins 5/3); we use PD16/PD17 instead.
  */
 &uart2_pins_active {
 	pins = "PB0", "PB1";
@@ -63,11 +64,11 @@
 };
 
 &uart3_pins_active {
-	pins = "PJ22", "PJ23";
+	pins = "PD16", "PD17";
 };
 
 &uart3_pins_sleep {
-	pins = "PJ22", "PJ23";
+	pins = "PD16", "PD17";
 };
 
 &pio {
@@ -396,8 +397,14 @@
 };
 
 /*
- * Header I2C would be PJ22/PJ23 → /dev/i2c-7, but those pins are owned by uart3.
+ * Header I2C on PJ22/PJ23 → /dev/i2c-7 (pins 5/3) is free now that uart3
+ * moved to PD16/PD17. Keep disabled until something needs it.
+ * twi2 (PD16/PD17 → pins 28/27) must stay disabled while uart3 owns those pins.
  */
+&twi2 {
+	status = "disabled";
+};
+
 &twi7 {
 	clock-frequency = <400000>;
 	pinctrl-0 = <&twi7_pins_default>;
