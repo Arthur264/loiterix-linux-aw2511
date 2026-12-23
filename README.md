@@ -12,6 +12,7 @@
 ```sh
 ./scripts/orbstack-build.sh           # make build → ./out/
 ./scripts/orbstack-build.sh deb       # make deb
+./scripts/orbstack-build.sh build --variant prod  # prod kernel; needs LOITERIX_MODULE_SIGNING_KEY=/path/key.pem
 ./scripts/orbstack-build.sh reset-cache  # wipe objects + ccache volume
 ```
 
