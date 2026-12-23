@@ -1,11 +1,30 @@
 CUSTOM_ENV_DEFINITIONS := CFLAGS=-Wno-enum-int-mismatch
 CUSTOM_MAKE_DEFINITIONS := BSP_TOP=bsp/ LICHEE_KERN_DIR=./ KBUILD_DEFCONFIG=bsp.config
-# Unified Loiterix fragment (quiet + power + trim). Applied last.
-KERNEL_DEFCONFIG := defconfig radxa.config radxa_custom.config loiterix.config
+# Kernel variant: LOITERIX_VARIANT=dev (default) or prod.
+LOITERIX_VARIANT ?= dev
+ifeq ($(filter $(LOITERIX_VARIANT),dev prod),)
+$(error Invalid LOITERIX_VARIANT '$(LOITERIX_VARIANT)' (expected 'dev' or 'prod'))
+endif
+export LOITERIX_VARIANT
+
+# Shared loiterix.config, then the dev/prod variant fragment.
+KERNEL_DEFCONFIG := defconfig radxa.config radxa_custom.config loiterix.config loiterix-$(LOITERIX_VARIANT).config
+
+# Overrides KMAKE from Makefile.extra (defined there with ?=).
+# The wrapper applies the prod signing key and checks the final prod .config.
+KMAKE = $(CUSTOM_ENV_DEFINITIONS) scripts/loiterix-variant.sh $(MAKE) -C "$(SRC-KERNEL)" -j$(shell nproc) \
+			$(CUSTOM_MAKE_DEFINITIONS) \
+			ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) HOSTCC=$(CROSS_COMPILE)gcc \
+			KDEB_COMPRESS="xz" KDEB_CHANGELOG_DIST="unstable" DPKG_FLAGS=$(DPKG_FLAGS) \
+			LOCALVERSION=-$(shell dpkg-parsechangelog -S Version | cut -d "-" -f 2)-$(KERNEL_FORK)-$(LOITERIX_VARIANT) \
+			KERNELRELEASE=$(shell dpkg-parsechangelog -S Version)-$(KERNEL_FORK)-$(LOITERIX_VARIANT) \
+			KDEB_PKGVERSION=$(shell dpkg-parsechangelog -S Version)
 SUPPORT_CLEAN := false
 ALLWINNER_FIXUP := src/bsp \
 	src/arch/arm64/configs/bsp.config \
 	src/arch/arm64/configs/loiterix.config \
+	src/arch/arm64/configs/loiterix-dev.config \
+	src/arch/arm64/configs/loiterix-prod.config \
 	src/arch/arm64/boot/dts/allwinner/sun60i-a733-cubie-a7a.dts \
 	src/arch/arm64/boot/dts/allwinner/sun60i-a733-cubie-a7s.dts \
 	src/arch/arm64/boot/dts/allwinner/sun60i-a733-cubie-a7z.dts \
@@ -25,6 +44,12 @@ src/arch/arm64/configs/bsp.config: $(SRC-KERNEL)
 
 src/arch/arm64/configs/loiterix.config: $(SRC-KERNEL)
 	ln -sf ../../../../.github/local/configs/loiterix.config $@
+
+src/arch/arm64/configs/loiterix-dev.config: $(SRC-KERNEL)
+	ln -sf ../../../../.github/local/configs/loiterix-dev.config $@
+
+src/arch/arm64/configs/loiterix-prod.config: $(SRC-KERNEL)
+	ln -sf ../../../../.github/local/configs/loiterix-prod.config $@
 
 bsp/include/sunxi-autogen.h: $(SRC-KERNEL)
 	echo "#define AW_BSP_VERSION \"$(shell git log -n 1 --abbrev=10 --pretty=format:"%h"), $(shell date "+%Y-%m-%d %H:%M:%S"), RadxaOS SDK\"" > $@
