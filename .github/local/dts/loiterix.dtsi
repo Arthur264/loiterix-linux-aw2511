@@ -59,12 +59,14 @@
  * and points uart3 at invalid PI1/PI12 (PI1 has no uart3 function).
  * Radxa uart3.dtbo uses PJ22/PJ23 (pins 5/3); we use PD16/PD17 instead.
  */
+/* CUB-7: UART2 is RX-only (PB1) for CRSF snooping; PB0 is hogged as input below
+ * so the Cubie cannot drive against FC UART2_TX on the shared CN1/JRX net. */
 &uart2_pins_active {
-	pins = "PB0", "PB1";
+	pins = "PB1";
 };
 
 &uart2_pins_sleep {
-	pins = "PB0", "PB1";
+	pins = "PB1";
 };
 
 &uart3_pins_active {
@@ -76,6 +78,14 @@
 };
 
 &pio {
+	/* CUB-7: keep PB0 (UART2_TX on J4.7) strictly high-Z input. */
+	uart2_tx_rxonly_hog {
+		gpio-hog;
+		gpios = <PB 0 GPIO_ACTIVE_HIGH>;
+		input;
+		line-name = "uart2-tx-unused-input";
+	};
+
 	twi3_pins_default: twi3@0 {
 		pins = "PE3", "PE4";
 		function = "twi3";
